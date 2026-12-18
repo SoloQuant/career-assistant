@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Post,
@@ -60,5 +61,14 @@ export class CareerAssistantController {
   ): Promise<void> {
     const { userId } = req.userContext;
     return this.service.markAsRead(id, userId);
+  }
+
+  @Delete('sessions/:id')
+  deleteSession(
+    @Param('id') id: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    const { userId } = req.userContext;
+    return this.service.deleteSession(id, userId);
   }
 }

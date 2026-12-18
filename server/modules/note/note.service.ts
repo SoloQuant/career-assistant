@@ -1,10 +1,7 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
-import {
-  DRIZZLE_DATABASE,
-  type PostgresJsDatabase,
-} from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, and, desc, asc, count, sql } from 'drizzle-orm';
-import { note } from '@server/database/schema';
+import { note } from '@server/database/schema.sqlite';
 import type {
   NoteItem,
   NoteListResponse,
@@ -30,7 +27,7 @@ export class NoteService {
   private readonly logger = new Logger(NoteService.name);
 
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   private mapToNoteItem(row: typeof note.$inferSelect): NoteItem {
@@ -55,7 +52,7 @@ export class NoteService {
     try {
       const { page, pageSize, category, keyword, isPinned } = query;
       const conditions = [
-        sql`(${note.createdBy}).user_id = ${userId}`,
+        sql`${note.createdBy} = ${userId}`,
       ];
 
       if (category) {
@@ -63,7 +60,7 @@ export class NoteService {
       }
       if (keyword) {
         conditions.push(
-          sql`(${note.title} ILIKE ${`%${keyword}%`} OR ${note.content} ILIKE ${`%${keyword}%`})`,
+          sql`(${note.title} LIKE ${`%${keyword}%`} OR ${note.content} LIKE ${`%${keyword}%`})`,
         );
       }
       if (isPinned !== undefined) {
@@ -106,7 +103,7 @@ export class NoteService {
           count: count(),
         })
         .from(note)
-        .where(sql`(${note.createdBy}).user_id = ${userId}`)
+        .where(sql`${note.createdBy} = ${userId}`)
         .groupBy(note.category)
         .orderBy(asc(note.category));
 
@@ -131,7 +128,7 @@ export class NoteService {
         .where(
           and(
             eq(note.id, id),
-            sql`(${note.createdBy}).user_id = ${userId}`,
+            sql`${note.createdBy} = ${userId}`,
           ),
         )
         .limit(1);
@@ -211,7 +208,7 @@ export class NoteService {
         .where(
           and(
             eq(note.id, id),
-            sql`(${note.createdBy}).user_id = ${userId}`,
+            sql`${note.createdBy} = ${userId}`,
           ),
         )
         .returning();
@@ -234,7 +231,7 @@ export class NoteService {
         .where(
           and(
             eq(note.id, id),
-            sql`(${note.createdBy}).user_id = ${userId}`,
+            sql`${note.createdBy} = ${userId}`,
           ),
         )
         .returning({ id: note.id });

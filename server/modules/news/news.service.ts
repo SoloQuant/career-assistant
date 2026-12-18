@@ -1,14 +1,14 @@
 import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, desc, and } from 'drizzle-orm';
-import { news } from '@server/database/schema';
+import { news } from '@server/database/schema.sqlite';
 import type { NewsItem } from '@shared/api.interface';
 
 @Injectable()
 export class NewsService {
   private readonly logger = new Logger(NewsService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   private toNewsItem(row: typeof news.$inferSelect): NewsItem {
     return {

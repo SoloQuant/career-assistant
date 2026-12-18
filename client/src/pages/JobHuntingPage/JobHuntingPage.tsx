@@ -45,35 +45,35 @@ const TIMELINE_STAGES: TimelineStage[] = [
     title: '提前批',
     timeRange: '6月 - 8月',
     status: 'completed',
-    description: '大厂核心岗位提前开放，竞争激烈但机会多',
+    description: '关注大厂提前批内推，备好基础简历与项目案例',
   },
   {
     id: 2,
     title: '正式批网申',
     timeRange: '8月上 - 12月',
     status: 'in_progress',
-    description: '秋招主战场，各企业全面开放网申通道',
+    description: '每天投递 3-5 个匹配岗位，按保底/主攻/冲刺分批',
   },
   {
     id: 3,
     title: '笔试',
     timeRange: '8月下 - 10月',
     status: 'in_progress',
-    description: '线上笔试集中期，行测+专业知识+编程题',
+    description: '刷 SQL 与算法题，保持每天做题手感',
   },
   {
     id: 4,
     title: '面试',
     timeRange: '9月 - 10月',
     status: 'upcoming',
-    description: '技术面+HR面+主管面，多轮面试集中爆发',
+    description: '准备 3 个 STAR 项目案例，复盘每次面试问题',
   },
   {
     id: 5,
     title: 'Offer发放',
     timeRange: '9月 - 11月',
     status: 'upcoming',
-    description: '首批Offer陆续发放，sp offer谈判期',
+    description: '对比薪资、城市与发展，及时答复',
   },
 ];
 
@@ -242,7 +242,7 @@ const JobHuntingPage = () => {
           <Sparkles className="h-5 w-5 text-primary" />
         </div>
         <div>
-          <h2 className="text-xl font-semibold">求职期助手</h2>
+          <h2 className="text-xl font-semibold">求职进度</h2>
           <p className="text-sm text-muted-foreground">
             2027届秋招时间线 · 一键生成简历框架 · 求职小贴士
           </p>
@@ -331,78 +331,46 @@ const JobHuntingPage = () => {
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-5">
-        {/* 左侧：时间线详情 + 小贴士 */}
+        {/* 左侧：阶段提示 + 小贴士 */}
         <div className="space-y-6 lg:col-span-3">
-          {/* 阶段详情卡（纵向） */}
+          {/* 当前阶段行动提示 */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">各阶段详情</CardTitle>
-              <CardDescription>了解秋招每个阶段的重点任务</CardDescription>
+              <CardTitle className="text-base">当前阶段重点</CardTitle>
+              <CardDescription>
+                结合当前求职进度，优先完成下面的事项
+              </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="relative">
-                <div className="absolute left-[11px] top-2 bottom-2 w-px bg-border" />
-                <ul className="space-y-4">
-                  {TIMELINE_STAGES.map((stage: TimelineStage) => {
-                    const isCompleted = stage.status === 'completed';
-                    const isActive = stage.status === 'in_progress';
-                    return (
-                      <li key={stage.id} className="relative pl-8">
-                        <span
-                          className={`absolute left-0 top-1 flex h-6 w-6 items-center justify-center rounded-full border-2 ${
-                            isCompleted
-                              ? 'bg-primary border-primary'
-                              : isActive
-                              ? 'bg-primary border-primary ring-4 ring-primary/10'
-                              : 'bg-background border-border'
-                          }`}
-                        >
-                          {isCompleted ? (
-                            <CheckCircle2 className="h-3 w-3 text-white" />
-                          ) : isActive ? (
-                            <CircleDot className="h-3 w-3 text-white" />
-                          ) : (
-                            <Clock className="h-3 w-3 text-muted-foreground" />
-                          )}
-                        </span>
-                        <div
-                          className={`rounded-lg border p-3 transition-all ${
-                            isActive
-                              ? 'border-primary/30 bg-primary/5'
-                              : 'border-border bg-card'
-                          }`}
-                        >
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium">{stage.title}</span>
-                            <Badge
-                              variant={
-                                isCompleted
-                                  ? 'default'
-                                  : isActive
-                                  ? 'default'
-                                  : 'outline'
-                              }
-                              className={
-                                isCompleted
-                                  ? 'bg-primary/80 hover:bg-primary/80 text-white'
-                                  : isActive
-                                  ? 'bg-primary hover:bg-primary text-white'
-                                  : ''
-                              }
-                            >
-                              {isCompleted ? '已完成' : isActive ? '进行中' : '即将开始'}
-                            </Badge>
-                          </div>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {stage.timeRange}
-                          </p>
-                          <p className="mt-1 text-sm">{stage.description}</p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
+            <CardContent className="space-y-3">
+              {TIMELINE_STAGES.filter(
+                (s: TimelineStage) => s.status !== 'upcoming',
+              ).map((stage: TimelineStage) => (
+                <div
+                  key={stage.id}
+                  className={`rounded-lg border p-3 ${
+                    stage.status === 'in_progress'
+                      ? 'border-primary/30 bg-primary/5'
+                      : 'border-border bg-card'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{stage.title}</span>
+                    <Badge
+                      variant={stage.status === 'completed' ? 'default' : 'default'}
+                      className={
+                        stage.status === 'completed'
+                          ? 'bg-primary/80 hover:bg-primary/80 text-white'
+                          : 'bg-primary hover:bg-primary text-white'
+                      }
+                    >
+                      {stage.status === 'completed' ? '已完成' : '进行中'}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {stage.description}
+                  </p>
+                </div>
+              ))}
             </CardContent>
           </Card>
 

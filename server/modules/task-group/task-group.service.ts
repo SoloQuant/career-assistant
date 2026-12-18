@@ -1,11 +1,8 @@
 import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
-import {
-  DRIZZLE_DATABASE,
-  type PostgresJsDatabase,
-  CapabilityService,
-} from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
+import { CapabilityService } from '@server/common/offline-capability.service';
 import { eq, desc, asc, sql } from 'drizzle-orm';
-import { taskGroup, taskMilestone, taskSubTask } from '@server/database/schema';
+import { taskGroup, taskMilestone, taskSubTask } from '@server/database/schema.sqlite';
 import type {
   TaskGroup,
   TaskGroupSummary,
@@ -45,7 +42,7 @@ export class TaskGroupService {
   private readonly logger = new Logger(TaskGroupService.name);
 
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
     private readonly capabilityService: CapabilityService,
     private readonly skillService: TaskGroupSkillService,
   ) {}
@@ -82,7 +79,7 @@ export class TaskGroupService {
     };
   }
 
-  private async recalcGroup(tx: PostgresJsDatabase, groupId: string) {
+  private async recalcGroup(tx: any, groupId: string) {
     const rows = await tx
       .select({ totalSubTasks: taskGroup.totalSubTasks, completedSubTasks: taskGroup.completedSubTasks })
       .from(taskGroup).where(eq(taskGroup.id, groupId)).limit(1);
@@ -90,18 +87,18 @@ export class TaskGroupService {
     const { totalSubTasks, completedSubTasks } = rows[0];
     const progress = calcProgress(completedSubTasks, totalSubTasks);
     await tx.update(taskGroup).set({
-      progress: String(progress), status: calcStatus(progress),
+      progress, status: calcStatus(progress),
     }).where(eq(taskGroup.id, groupId));
   }
 
-  private async recalcMilestone(tx: PostgresJsDatabase, milestoneId: string) {
+  private async recalcMilestone(tx: any, milestoneId: string) {
     const rows = await tx
       .select({ totalSubTasks: taskMilestone.totalSubTasks, completedSubTasks: taskMilestone.completedSubTasks })
       .from(taskMilestone).where(eq(taskMilestone.id, milestoneId)).limit(1);
     if (rows.length === 0) return;
     const { totalSubTasks, completedSubTasks } = rows[0];
     await tx.update(taskMilestone).set({
-      progress: String(calcProgress(completedSubTasks, totalSubTasks)),
+      progress: calcProgress(completedSubTasks, totalSubTasks),
     }).where(eq(taskMilestone.id, milestoneId));
   }
 
@@ -155,7 +152,7 @@ export class TaskGroupService {
         relatedSkills: dto.relatedSkills ?? [], priority: dto.priority ?? 'medium',
         status: 'pending', dueDate: dto.dueDate ?? null,
         totalMilestones: dto.milestones.length, totalSubTasks: totalSub,
-        completedSubTasks: 0, progress: '0',
+        completedSubTasks: 0, progress: 0,
       }).returning();
 
       const ml: TaskMilestone[] = [];
@@ -165,7 +162,7 @@ export class TaskGroupService {
         const [mRow] = await tx.insert(taskMilestone).values({
           groupId: g.id, title: m.title, description: m.description ?? '',
           sortOrder: m.sortOrder ?? i, totalSubTasks: sts.length,
-          completedSubTasks: 0, progress: '0',
+          completedSubTasks: 0, progress: 0,
         }).returning();
         const sl: TaskSubTask[] = [];
         for (let j = 0; j < sts.length; j++) {

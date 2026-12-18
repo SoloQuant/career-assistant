@@ -9,7 +9,7 @@ import {
   Param,
   Req,
 } from '@nestjs/common';
-import { NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin } from '@server/common/offline-auth';
 import type { Request } from 'express';
 import { CalendarService } from './calendar.service';
 import type {
@@ -30,7 +30,17 @@ export class CalendarController {
     @Query('eventType') eventType?: string,
   ): Promise<{ items: CalendarEventItem[] }> {
     const { userId } = req.userContext;
-    return this.calendarService.getEventsByRange(userId, startDate, endDate, eventType);
+    // 离线版兜底：未传日期时默认取「本月 1 日 ~ 三个月后 1 日」，避免空参数查询
+    const today = new Date();
+    const defStart = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`;
+    const later = new Date(today.getFullYear(), today.getMonth() + 3, 1);
+    const defEnd = `${later.getFullYear()}-${String(later.getMonth() + 1).padStart(2, '0')}-01`;
+    return this.calendarService.getEventsByRange(
+      userId,
+      startDate || defStart,
+      endDate || defEnd,
+      eventType,
+    );
   }
 
   @Get('month')

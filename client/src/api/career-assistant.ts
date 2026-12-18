@@ -55,3 +55,12 @@ export async function markSessionAsRead(sessionId: string): Promise<void> {
     throw error;
   }
 }
+
+export async function deleteSession(sessionId: string): Promise<void> {
+  try {
+    await axiosForBackend.delete(`/api/career-assistant/sessions/${sessionId}`);
+  } catch (error) {
+    logger.error('删除会话失败', error);
+    throw error;
+  }
+}

@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { eq, like, or, and, asc, inArray } from 'drizzle-orm';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
-import { skillGraphNode, skillGraphEdge } from '../../database/schema';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
+import { skillGraphNode, skillGraphEdge } from '@server/database/schema.sqlite';
 import { SKILL_CATEGORIES } from '@shared/api.interface';
 import type {
   SkillGraphData,
@@ -13,7 +13,7 @@ import type {
 @Injectable()
 export class KnowledgeGraphService {
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   async getGraph(category?: string, search?: string): Promise<SkillGraphData> {

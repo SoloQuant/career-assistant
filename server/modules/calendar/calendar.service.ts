@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, and, gte, lt, desc, asc } from 'drizzle-orm';
-import { calendarEvent } from '@server/database/schema';
+import { calendarEvent } from '@server/database/schema.sqlite';
 import type {
   CalendarEventItem,
   CreateCalendarEventRequest,
@@ -13,7 +13,7 @@ type CalendarEventInsert = typeof calendarEvent.$inferInsert;
 @Injectable()
 export class CalendarService {
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   async getEventsByRange(

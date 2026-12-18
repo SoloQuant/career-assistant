@@ -1,7 +1,7 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, and, desc, sql, count } from 'drizzle-orm';
-import { industryTrend, salaryPredictionLog, cityCostOfLiving, jobCompetition, skill, application } from '@server/database/schema';
+import { industryTrend, salaryPredictionLog, cityCostOfLiving, jobCompetition, skill, application } from '@server/database/schema.sqlite';
 import type {
   SalaryPredictionResult,
   SalaryPredictionRequest,
@@ -139,7 +139,7 @@ const DEFAULT_JOB_REQUIREMENTS: { name: string; requiredLevel: number }[] = [
 export class IndustryTrendService {
   private readonly logger = new Logger(IndustryTrendService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   async getSalaryTrend(jobType: string, city: string): Promise<SalaryTrendPoint[]> {
     try {
@@ -509,11 +509,11 @@ export class IndustryTrendService {
         city,
         jobType,
         skills,
-        experienceYears: String(experienceYears),
+        experienceYears,
         predictedMin,
         predictedMax,
         predictedAvg,
-        confidence: String(confidence.toFixed(2)),
+        confidence,
         factors: factors as any,
         createdBy: userId,
       });
@@ -546,7 +546,7 @@ export class IndustryTrendService {
         })
         .from(salaryPredictionLog)
         .where(
-          sql`(${salaryPredictionLog.createdBy}).user_id = ${userId}`,
+          sql`${salaryPredictionLog.createdBy} = ${userId}`,
         )
         .orderBy(desc(salaryPredictionLog.createdAt));
 
@@ -690,7 +690,7 @@ export class IndustryTrendService {
           masteryLevel: skill.masteryLevel,
         })
         .from(skill)
-        .where(sql`(${skill.createdBy}).user_id = ${userId}`);
+        .where(sql`${skill.createdBy} = ${userId}`);
 
       const userSkillMap = new Map<string, number>();
       for (const row of userSkillRows) {
@@ -970,7 +970,7 @@ export class IndustryTrendService {
           count: count(),
         })
         .from(application)
-        .where(sql`(${application.createdBy}).user_id = ${userId}`)
+        .where(sql`${application.createdBy} = ${userId}`)
         .groupBy(application.status);
 
       const statusCount = new Map<string, number>();

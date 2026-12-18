@@ -1,7 +1,7 @@
 import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, and, desc, count, sql } from 'drizzle-orm';
-import { interviewQuestion, interviewRecord } from '@server/database/schema';
+import { interviewQuestion, interviewRecord } from '@server/database/schema.sqlite';
 import type {
   InterviewQuestionWithRecord,
   InterviewListResponse,
@@ -15,7 +15,7 @@ import type {
 export class InterviewService {
   private readonly logger = new Logger(InterviewService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   async getQuestionList(
     userId: string,
@@ -30,12 +30,12 @@ export class InterviewService {
       if (difficulty) questionConditions.push(eq(interviewQuestion.difficulty, difficulty));
       if (keyword) {
         const pattern = `%${keyword}%`;
-        questionConditions.push(sql`(${interviewQuestion.title} ILIKE ${pattern} OR ${interviewQuestion.content} ILIKE ${pattern})`);
+        questionConditions.push(sql`(${interviewQuestion.title} LIKE ${pattern} OR ${interviewQuestion.content} LIKE ${pattern})`);
       }
 
       const recordJoinConditions = [
         eq(interviewRecord.questionId, interviewQuestion.id),
-        sql`(${interviewRecord.createdBy}).user_id = ${userId}`,
+        sql`${interviewRecord.createdBy} = ${userId}`,
       ];
 
       // Build the where conditions for the main query
@@ -133,7 +133,7 @@ export class InterviewService {
           interviewRecord,
           and(
             eq(interviewRecord.questionId, interviewQuestion.id),
-            sql`(${interviewRecord.createdBy}).user_id = ${userId}`,
+            sql`${interviewRecord.createdBy} = ${userId}`,
           ),
         )
         .where(eq(interviewQuestion.id, id))
@@ -164,14 +164,14 @@ export class InterviewService {
           favorite: sql<number>`count(*) filter (where ${interviewRecord.isFavorite} = true)`,
         })
         .from(interviewRecord)
-        .where(sql`(${interviewRecord.createdBy}).user_id = ${userId}`);
+        .where(sql`${interviewRecord.createdBy} = ${userId}`);
 
       const stats = statsResult[0];
       const attempted = Number(stats?.attempted ?? 0);
       const correct = Number(stats?.correct ?? 0);
       const wrong = Number(stats?.wrong ?? 0);
       const favorite = Number(stats?.favorite ?? 0);
-      const correctRate = attempted > 0 ? Math.round((correct / attempted) * 100) / 100 : 0;
+      const correctRate = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
 
       return {
         totalQuestions,
@@ -211,7 +211,7 @@ export class InterviewService {
         .where(
           and(
             eq(interviewRecord.questionId, questionId),
-            sql`(${interviewRecord.createdBy}).user_id = ${userId}`,
+            sql`${interviewRecord.createdBy} = ${userId}`,
           ),
         )
         .limit(1);
@@ -286,7 +286,7 @@ export class InterviewService {
         )
         .where(
           and(
-            sql`(${interviewRecord.createdBy}).user_id = ${userId}`,
+            sql`${interviewRecord.createdBy} = ${userId}`,
             eq(interviewRecord.isFavorite, true),
           ),
         );
@@ -306,7 +306,7 @@ export class InterviewService {
         )
         .where(
           and(
-            sql`(${interviewRecord.createdBy}).user_id = ${userId}`,
+            sql`${interviewRecord.createdBy} = ${userId}`,
             eq(interviewRecord.isFavorite, true),
           ),
         )
@@ -345,7 +345,7 @@ export class InterviewService {
         )
         .where(
           and(
-            sql`(${interviewRecord.createdBy}).user_id = ${userId}`,
+            sql`${interviewRecord.createdBy} = ${userId}`,
             eq(interviewRecord.isWrong, true),
           ),
         );
@@ -365,7 +365,7 @@ export class InterviewService {
         )
         .where(
           and(
-            sql`(${interviewRecord.createdBy}).user_id = ${userId}`,
+            sql`${interviewRecord.createdBy} = ${userId}`,
             eq(interviewRecord.isWrong, true),
           ),
         )

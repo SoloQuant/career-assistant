@@ -8,7 +8,7 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin } from '@server/common/offline-auth';
 import type { Request } from 'express';
 import type {
   MockInterviewSession,
@@ -108,6 +108,16 @@ export class MockInterviewController {
   ): Promise<SubmitAnswerResult> {
     const { userId } = req.userContext;
     return this.mockInterviewService.submitAnswer(userId, id, body.answer);
+  }
+
+  @NeedLogin()
+  @Post(':id/end')
+  async finishInterview(
+    @Req() req: Request,
+    @Param('id') id: string,
+  ): Promise<MockInterviewSession> {
+    const { userId } = req.userContext;
+    return this.mockInterviewService.finishInterview(userId, id);
   }
 
   @NeedLogin()

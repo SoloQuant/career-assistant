@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { eq, and, asc, count } from 'drizzle-orm';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
-import { learningPlan, learningPlanItem } from '../../database/schema';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
+import { learningPlan, learningPlanItem } from '@server/database/schema.sqlite';
 import type {
   LearningPlan as LearningPlanType,
   LearningPlanDetail,
@@ -15,7 +15,7 @@ const DEFAULT_USER_ID = '1847292357012580';
 @Injectable()
 export class LearningPlanService {
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   async getPlans(userId: string): Promise<LearningPlanListResponse> {

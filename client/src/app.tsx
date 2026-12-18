@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Route, Routes } from 'react-router-dom';
 
 import Layout from './components/Layout';
@@ -15,7 +15,6 @@ import ResourcesPage from './pages/ResourcesPage/ResourcesPage';
 import DashboardPage from './pages/DashboardPage/DashboardPage';
 import FinanceNewsPage from './pages/FinanceNewsPage/FinanceNewsPage';
 import ImportantNewsPage from './pages/ImportantNewsPage/ImportantNewsPage';
-import DesktopInstallPage from './pages/DesktopInstallPage/DesktopInstallPage';
 import CareerPathPage from './pages/career-path';
 import ResumePage from './pages/resume';
 import InterviewPage from './pages/interview';
@@ -39,13 +38,7 @@ import LearningPlanPage from './pages/learning-plan';
 import CareerAssistantPage from './pages/career-assistant';
 import JobPushPage from './pages/job-push';
 
-import { registerServiceWorker } from './utils/pwa';
-
 const RoutesComponent = () => {
-  useEffect(() => {
-    registerServiceWorker();
-  }, []);
-
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -84,7 +77,6 @@ const RoutesComponent = () => {
         <Route path="learning-plan" element={<LearningPlanPage />} />
         <Route path="career-assistant" element={<CareerAssistantPage />} />
         <Route path="job-push" element={<JobPushPage />} />
-        <Route path="desktop-install" element={<DesktopInstallPage />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>

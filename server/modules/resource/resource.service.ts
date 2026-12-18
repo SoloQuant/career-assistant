@@ -1,14 +1,14 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, desc, and } from 'drizzle-orm';
-import { learningResource } from '@server/database/schema';
+import { learningResource } from '@server/database/schema.sqlite';
 import type { LearningResource } from '@shared/api.interface';
 
 @Injectable()
 export class ResourceService {
   private readonly logger = new Logger(ResourceService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   private toResource(row: typeof learningResource.$inferSelect): LearningResource {
     return {

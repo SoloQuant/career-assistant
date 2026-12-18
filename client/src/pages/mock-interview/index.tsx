@@ -218,8 +218,7 @@ const MockInterviewPage = () => {
     if (!selectedSessionId || !answerText.trim()) return;
     setSendingAnswer(true);
     try {
-      const msg = await sendAnswer(selectedSessionId, { answer: answerText.trim() });
-      setMessages((prev) => [...prev, msg]);
+      await sendAnswer(selectedSessionId, { answer: answerText.trim() });
       setAnswerText('');
       // Refresh session detail to get updated index and next question (if any)
       const detail = await getSessionDetail(selectedSessionId);

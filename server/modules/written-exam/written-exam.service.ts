@@ -6,13 +6,13 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, and, desc, count, inArray, sql } from 'drizzle-orm';
 import {
   writtenExamQuestion,
   writtenExamRecord,
   wrongQuestion,
-} from '@server/database/schema';
+} from '@server/database/schema.sqlite';
 import type {
   ExamQuestion,
   ExamQuestionListResponse,
@@ -30,7 +30,7 @@ type AnswerItem = { questionId: string; userAnswer: string; isCorrect: boolean }
 export class WrittenExamService {
   private readonly logger = new Logger(WrittenExamService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   private mapQuestion(row: QuestionRow): ExamQuestion {
     return {
@@ -142,7 +142,7 @@ export class WrittenExamService {
     page: number,
     pageSize: number,
   ): Promise<ExamRecordListResponse> {
-    const where = sql`(${writtenExamRecord.createdBy}).user_id = ${userId}`;
+    const where = sql`${writtenExamRecord.createdBy} = ${userId}`;
 
     const totalResult = await this.db
       .select({ count: count() })
@@ -440,7 +440,7 @@ export class WrittenExamService {
           and(
             eq(wrongQuestion.sourceType, 'exam'),
             eq(wrongQuestion.sourceId, item.questionId),
-            sql`(${wrongQuestion.createdBy}).user_id = ${userId}`,
+            sql`${wrongQuestion.createdBy} = ${userId}`,
           ),
         )
         .limit(1);

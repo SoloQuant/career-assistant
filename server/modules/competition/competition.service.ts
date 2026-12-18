@@ -1,15 +1,12 @@
 import { Injectable, Inject, Logger, OnModuleInit, NotFoundException } from '@nestjs/common';
-import {
-  DRIZZLE_DATABASE,
-  type PostgresJsDatabase,
-} from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, asc, ilike, or } from 'drizzle-orm';
 import {
   competition,
   competitionWork,
   competitionReminder,
   skill,
-} from '@server/database/schema';
+} from '@server/database/schema.sqlite';
 import type {
   CompetitionInfo,
   CompetitionEntry,
@@ -82,7 +79,7 @@ export class CompetitionService implements OnModuleInit {
   private readonly logger = new Logger(CompetitionService.name);
 
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
     private readonly taskGroupService: TaskGroupService,
   ) {}
 

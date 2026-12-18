@@ -1,12 +1,12 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { count, eq, sql, desc, asc } from 'drizzle-orm';
 import {
   skill,
   task,
   application,
   skillAssessmentHistory,
-} from '@server/database/schema';
+} from '@server/database/schema.sqlite';
 import type {
   RadarChartData,
   SkillGrowthDataPoint,
@@ -23,11 +23,18 @@ interface OverviewStats {
   applicationsCount: number;
   taskCompletionRate: number;
   applicationStatusDistribution: ApplicationStats;
+  // 前端契约字段
+  totalSkills: number;
+  totalApplications: number;
+  offerCount: number;
+  taskStats: TaskStats;
+  applicationStats: ApplicationStats;
 }
 
 interface SkillDistributionItem {
   name: string;
   value: number;
+  masteryLevel: number;
   category: string;
 }
 
@@ -42,7 +49,7 @@ export class StatsService {
   private readonly DEFAULT_USER_ID = 'default_user';
 
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
     private readonly jobService: JobService,
   ) {}
 
@@ -81,9 +88,11 @@ export class StatsService {
       const skillsCount = this.toNumber(skillsResult[0]?.value);
       const tasksCount = this.toNumber(tasksResult[0]?.value);
       const completedCount = this.toNumber(completedTasksResult[0]?.value);
+      const inProgressCount = this.toNumber(inProgressResult[0]?.value);
+      const pendingCount = this.toNumber(pendingResult[0]?.value);
       const applicationsCount = this.toNumber(appsResult[0]?.value);
       const taskCompletionRate = tasksCount > 0
-        ? Math.round((completedCount / tasksCount) * 100) / 100
+        ? Math.round((completedCount / tasksCount) * 100)
         : 0;
 
       const distribution: ApplicationStats = {
@@ -106,6 +115,17 @@ export class StatsService {
         applicationsCount,
         taskCompletionRate,
         applicationStatusDistribution: distribution,
+        totalSkills: skillsCount,
+        totalApplications: applicationsCount,
+        offerCount: distribution.offer ?? 0,
+        taskStats: {
+          total: tasksCount,
+          completed: completedCount,
+          inProgress: inProgressCount,
+          pending: pendingCount,
+          completionRate: taskCompletionRate,
+        },
+        applicationStats: distribution,
       };
     } catch (error) {
       this.logger.error('获取总览统计失败', error as Error);
@@ -157,6 +177,7 @@ export class StatsService {
       return rows.map((row) => ({
         name: row.name,
         value: row.value,
+        masteryLevel: row.value,
         category: labelMap.get(row.category) ?? row.category,
       }));
     } catch (error) {

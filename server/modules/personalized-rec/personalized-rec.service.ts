@@ -1,7 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { eq, and, desc, count } from 'drizzle-orm';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
-import { personalizedRecommendation, userBehaviorLog } from '../../database/schema';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
+import {
+  personalizedRecommendation,
+  userBehaviorLog,
+  job,
+  learningResource,
+  news,
+} from '@server/database/schema.sqlite';
 import type {
   PersonalizedRecommendations,
   PersonalizedItem,
@@ -12,7 +18,7 @@ const DEFAULT_USER_ID = '1847292357012580';
 @Injectable()
 export class PersonalizedRecService {
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   async getDashboardRecommendations(
@@ -49,7 +55,12 @@ export class PersonalizedRecService {
       .orderBy(desc(personalizedRecommendation.score))
       .limit(limit);
 
-    return items.map((item) => this.mapItem(item));
+    if (items.length > 0) {
+      return items.map((item) => this.mapItem(item));
+    }
+
+    // 离线演示：个性化推荐表为空时，按规则从本地业务数据生成兜底推荐
+    return this.fallback(recType, limit);
   }
 
   async refresh(userId: string): Promise<{ updated: boolean }> {
@@ -62,6 +73,75 @@ export class PersonalizedRecService {
 
     void recentBehaviors;
     return { updated: true };
+  }
+
+  private async fallback(
+    recType: string,
+    limit: number,
+  ): Promise<PersonalizedItem[]> {
+    const now = new Date().toISOString();
+
+    if (recType === 'job') {
+      const rows = await this.db
+        .select()
+        .from(job)
+        .orderBy(desc(job.publishDate))
+        .limit(limit);
+      return rows.map((row, idx) => ({
+        id: `fallback-job-${row.id}`,
+        recType,
+        itemId: row.id,
+        itemTitle: `${row.title} · ${row.company}`,
+        itemData: {
+          company: row.company,
+          city: row.city,
+          salary: row.salary,
+          requiredSkills: row.requiredSkills ?? [],
+        },
+        score: 0.9 - idx * 0.03,
+        reason: '岗位要求技能与你的大数据技能画像匹配',
+        generatedAt: now,
+      }));
+    }
+
+    if (recType === 'course') {
+      const rows = await this.db
+        .select()
+        .from(learningResource)
+        .orderBy(desc(learningResource.createdAt))
+        .limit(limit);
+      return rows.map((row, idx) => ({
+        id: `fallback-course-${row.id}`,
+        recType,
+        itemId: row.id,
+        itemTitle: row.name,
+        itemData: {
+          platform: row.platform,
+          duration: row.duration,
+          isFree: row.isFree,
+          url: row.url,
+        },
+        score: 0.85 - idx * 0.03,
+        reason: `贴合「${row.relatedSkill}」学习方向`,
+        generatedAt: now,
+      }));
+    }
+
+    const rows = await this.db
+      .select()
+      .from(news)
+      .orderBy(desc(news.publishDate))
+      .limit(limit);
+    return rows.map((row, idx) => ({
+      id: `fallback-news-${row.id}`,
+      recType,
+      itemId: row.id,
+      itemTitle: row.title,
+      itemData: { source: row.source, url: row.url, category: row.category },
+      score: 0.8 - idx * 0.03,
+      reason: `行业动态 · ${row.source}`,
+      generatedAt: now,
+    }));
   }
 
   private async resolveUserId(userId: string | undefined): Promise<string> {

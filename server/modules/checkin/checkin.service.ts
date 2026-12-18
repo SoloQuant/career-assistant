@@ -6,9 +6,9 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, and, desc, count, gte, lt } from 'drizzle-orm';
-import { studyCheckin } from '@server/database/schema';
+import { studyCheckin } from '@server/database/schema.sqlite';
 import type {
   StudyCheckin,
   CreateCheckinRequest,
@@ -86,7 +86,7 @@ function mapRowToCheckin(row: {
 export class CheckinService {
   private readonly logger = new Logger(CheckinService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   /**
    * 今日打卡（upsert by user + date）

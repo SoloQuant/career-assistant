@@ -9,7 +9,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin } from '@server/common/offline-auth';
 import { CompanyReviewService } from './company-review.service';
 import type {
   CompanyReview,

@@ -1,14 +1,14 @@
 import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq } from 'drizzle-orm';
-import { profile } from '@server/database/schema';
+import { profile } from '@server/database/schema.sqlite';
 import type { Profile, ProfileUpdateDto } from '@shared/api.interface';
 
 @Injectable()
 export class ProfileService {
   private readonly logger = new Logger(ProfileService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   async findByUserId(userId: string): Promise<Profile | null> {
     try {

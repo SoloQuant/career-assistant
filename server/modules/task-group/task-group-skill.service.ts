@@ -1,9 +1,6 @@
 import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
-import {
-  DRIZZLE_DATABASE,
-  type PostgresJsDatabase,
-  CapabilityService,
-} from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
+import { CapabilityService } from '@server/common/offline-capability.service';
 import { eq } from 'drizzle-orm';
 import {
   skill,
@@ -13,7 +10,7 @@ import {
   taskGroup,
   taskMilestone,
   taskSubTask,
-} from '@server/database/schema';
+} from '@server/database/schema.sqlite';
 import type {
   SkillWithMastery,
   TaskGroupSkillsResult,
@@ -45,7 +42,7 @@ export class TaskGroupSkillService {
   private readonly logger = new Logger(TaskGroupSkillService.name);
 
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
     private readonly capabilityService: CapabilityService,
   ) {}
 
@@ -519,7 +516,7 @@ export class TaskGroupSkillService {
         totalMilestones: dto.milestones.length,
         totalSubTasks: totalSub,
         completedSubTasks: 0,
-        progress: '0',
+        progress: 0,
       }).returning();
 
       const ml: TaskMilestone[] = [];
@@ -536,7 +533,7 @@ export class TaskGroupSkillService {
           sortOrder: m.sortOrder ?? i,
           totalSubTasks: sts.length,
           completedSubTasks: 0,
-          progress: '0',
+          progress: 0,
         }).returning();
 
         if (m.skillIds && m.skillIds.length > 0) {
@@ -644,7 +641,7 @@ export class TaskGroupSkillService {
   // ─── 事务内插入技能关联（供 createGroupWithSkills 调用） ──
 
   async insertSkillsInTransaction(
-    tx: PostgresJsDatabase,
+    tx: any,
     groupId: string,
     groupSkillIds: string[],
     milestoneSkillMap: Array<{ milestoneId: string; skillIds: string[] }>,

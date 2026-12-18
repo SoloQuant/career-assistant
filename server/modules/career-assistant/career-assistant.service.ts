@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { eq, and, desc, count } from 'drizzle-orm';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
-import { careerAssistantSession, careerAssistantMessage } from '../../database/schema';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
+import { careerAssistantSession, careerAssistantMessage } from '@server/database/schema.sqlite';
 import type {
   CareerAssistantSession as SessionType,
   CareerAssistantMessage as MessageType,
@@ -26,7 +26,7 @@ const DEFAULT_USER_ID = '1847292357012580';
 @Injectable()
 export class CareerAssistantService {
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   async getSessions(userId: string): Promise<CareerAssistantSessionListResponse> {
@@ -160,6 +160,28 @@ export class CareerAssistantService {
         eq(careerAssistantSession.userId, userId),
       ),
     );
+  }
+
+  async deleteSession(sessionId: string, userId: string): Promise<void> {
+    const [session] = await this.db
+      .select()
+      .from(careerAssistantSession)
+      .where(
+        and(
+          eq(careerAssistantSession.id, sessionId),
+          eq(careerAssistantSession.userId, userId),
+        ),
+      )
+      .limit(1);
+    if (!session) {
+      throw new NotFoundException('会话不存在');
+    }
+    await this.db
+      .delete(careerAssistantMessage)
+      .where(eq(careerAssistantMessage.sessionId, sessionId));
+    await this.db
+      .delete(careerAssistantSession)
+      .where(eq(careerAssistantSession.id, sessionId));
   }
 
   private generateReply(userMessage: string, sessionType?: string): string {

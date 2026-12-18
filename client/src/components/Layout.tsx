@@ -12,7 +12,6 @@ import {
   SidebarMenuItem,
   SidebarProvider,
   SidebarTrigger,
-  SidebarFooter,
 } from '@/components/ui/sidebar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -25,21 +24,17 @@ import {
   CheckSquare,
   Send,
   BookOpen,
-  Target,
+  Bell,
   Sun,
   Moon,
   CalendarDays,
-  Bell,
   TrendingUp,
   Zap,
-  Download,
   LayoutDashboard,
   Route,
   FileText,
   Brain,
-  MessageSquare,
   Flame,
-  HelpCircle,
   Mic,
   PenTool,
   Building2,
@@ -54,14 +49,11 @@ import {
   Network,
   ListChecks,
   Bot,
-  BellRing,
-  Trophy,
 } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
-import { PWAInstallButton } from '@/components/PWAInstallButton';
-import { PWAInstallToast } from '@/components/PWAInstallToast';
 import { useNewsRefresh } from '@/hooks/useNewsRefresh';
-import { useEffect, useState } from 'react';
+import { useProfileName } from '@/hooks/useProfileName';
+import { useEffect } from 'react';
 
 const navItems = [
   {
@@ -85,10 +77,8 @@ const navItems = [
     group: '求职就业',
     items: [
       { path: '/jobs', label: '岗位推荐', icon: Briefcase },
-      { path: '/job-push', label: '新岗位推送', icon: BellRing },
       { path: '/applications', label: '投递记录', icon: Send },
-      { path: '/job-hunting', label: '求职期助手', icon: Target },
-      { path: '/career-assistant', label: '智能求职助手', icon: Bot },
+      { path: '/career-assistant', label: '求职助手', icon: Bot },
       { path: '/resume', label: '简历生成', icon: FileText },
       { path: '/interview', label: '面试题库', icon: Brain },
       { path: '/mock-interview', label: '模拟面试', icon: Mic },
@@ -129,19 +119,10 @@ const navItems = [
       { path: '/note', label: '笔记功能', icon: StickyNote },
     ],
   },
-  {
-    group: '智能助手',
-    items: [{ path: '/ai-chat', label: 'AI 对话', icon: MessageSquare }],
-  },
-  {
-    group: '比赛参赛',
-    items: [{ path: '/competition', label: '比赛参赛', icon: Trophy }],
-  },
 ];
 
 const MOCK_TODO_COUNT = 3;
 const CURRENT_STAGE = '秋招正式批';
-const MOCK_USER_NAME = '张伟';
 
 function formatDate(date: Date): string {
   const month = date.getMonth() + 1;
@@ -168,8 +149,8 @@ const Layout = () => {
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const { status, fetchStats } = useNewsRefresh();
+  const userName = useProfileName();
   const currentDate = formatDate(new Date());
-  const [guideOpen, setGuideOpen] = useState(false);
 
   // 页面加载时立即获取一次统计，之后每 5 分钟刷新
   useEffect(() => {
@@ -257,21 +238,6 @@ const Layout = () => {
               </SidebarGroup>
             ))}
            </SidebarContent>
-           <SidebarFooter>
-             <SidebarMenu>
-               <SidebarMenuItem>
-                 <SidebarMenuButton asChild tooltip="桌面安装">
-                   <NavLink
-                     to="/desktop-install"
-                     className="flex items-center gap-2 w-full"
-                   >
-                     <Download className="size-4 shrink-0 text-cyan-400" />
-                     <span className="flex-1 truncate">安装到桌面</span>
-                   </NavLink>
-                 </SidebarMenuButton>
-               </SidebarMenuItem>
-             </SidebarMenu>
-           </SidebarFooter>
          </Sidebar>
 
         <main className="flex-1 flex flex-col min-w-0">
@@ -348,16 +314,13 @@ const Layout = () => {
                 )}
               </Button>
 
-              {/* PWA 安装 */}
-              <PWAInstallButton guideOpen={guideOpen} onGuideOpenChange={setGuideOpen} />
-
               {/* 用户 */}
               <div className="flex items-center gap-2 pl-2 border-l">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-white text-sm font-semibold">
-                  {MOCK_USER_NAME.charAt(0)}
+                  {userName.charAt(0) || '于'}
                 </div>
-                <span className="hidden md:inline text-sm font-medium">
-                  {MOCK_USER_NAME}
+                <span className="inline text-sm font-medium">
+                  {userName}
                 </span>
               </div>
             </div>
@@ -376,7 +339,6 @@ const Layout = () => {
               </motion.div>
              </AnimatePresence>
            </div>
-           <PWAInstallToast onShowGuide={() => setGuideOpen(true)} />
          </main>
       </div>
     </SidebarProvider>

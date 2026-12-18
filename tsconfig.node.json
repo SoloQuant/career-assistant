@@ -20,6 +20,7 @@
     "source_package",
     "**/*.spec.ts",
     "**/*.e2e-spec.ts",
+    "server/src",
     "server/mcp/ui"
   ],
 }

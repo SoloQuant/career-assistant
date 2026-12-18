@@ -11,7 +11,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin } from '@server/common/offline-auth';
 import type { Request } from 'express';
 import type {
   ResumeTemplate,
@@ -102,5 +102,16 @@ export class ResumeController {
     const { userId } = req.userContext;
     const exportFormat = format || 'markdown';
     return this.resumeService.exportResume(id, userId, exportFormat);
+  }
+
+  @NeedLogin()
+  @Post(':id/feedback')
+  async resumeFeedback(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() body: { message?: string },
+  ): Promise<{ reply: string }> {
+    const { userId } = req.userContext;
+    return this.resumeService.feedback(id, userId, body?.message ?? '');
   }
 }

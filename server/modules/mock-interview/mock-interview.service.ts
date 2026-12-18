@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, and, count, desc, asc } from 'drizzle-orm';
 import type {
   MockInterviewSession,
@@ -7,7 +7,7 @@ import type {
   CreateMockInterviewRequest,
   InterviewSessionListResponse,
 } from '@shared/api.interface';
-import { mockInterviewSession, mockInterviewMessage } from '@server/database/schema';
+import { mockInterviewSession, mockInterviewMessage } from '@server/database/schema.sqlite';
 
 type InterviewType = 'technical' | 'hr' | 'project';
 type Difficulty = 'easy' | 'medium' | 'hard';
@@ -223,7 +223,7 @@ function rowToMessage(row: typeof mockInterviewMessage.$inferSelect): MockInterv
 @Injectable()
 export class MockInterviewService {
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   async getSessionList(
@@ -467,8 +467,62 @@ export class MockInterviewService {
     };
   }
 
+  async finishInterview(userId: string, id: string): Promise<MockInterviewSession> {
+    const session: MockInterviewSession = await this.getSessionById(userId, id);
+    if (session.status === 'completed') {
+      return session;
+    }
+    if (session.status !== 'in_progress') {
+      throw new BadRequestException('面试未在进行中');
+    }
+
+    const messages: MockInterviewMessage[] = await this.getMessages(userId, id);
+    const candidateAnswers: string = messages
+      .filter((m: MockInterviewMessage) => m.role === 'candidate')
+      .map((m: MockInterviewMessage) => m.content)
+      .join(' ');
+    const score: number = candidateAnswers.trim()
+      ? calculateScore(candidateAnswers, session.difficulty)
+      : 60;
+    const { feedback, strengths, weaknesses, suggestions } = generateFeedback(score);
+    const now: Date = new Date();
+    const currentMaxSort: number = messages.length > 0
+      ? Math.max(...messages.map((m: MockInterviewMessage) => m.sortOrder))
+      : 0;
+
+    await this.db.insert(mockInterviewMessage).values({
+      sessionId: id,
+      role: 'system',
+      content: `面试提前结束！得分：${score}分。\n${feedback}`,
+      questionIndex: session.currentQuestionIndex + 1,
+      sortOrder: currentMaxSort + 1,
+      createdBy: userId,
+      updatedBy: userId,
+    });
+
+    const [updated] = await this.db
+      .update(mockInterviewSession)
+      .set({
+        status: 'completed',
+        score,
+        feedback,
+        strengths,
+        weaknesses,
+        suggestions,
+        completedAt: now,
+        updatedBy: userId,
+      })
+      .where(eq(mockInterviewSession.id, id))
+      .returning();
+
+    return rowToSession(updated);
+  }
+
   async deleteSession(userId: string, id: string): Promise<void> {
     await this.getSessionById(userId, id);
+    await this.db
+      .delete(mockInterviewMessage)
+      .where(eq(mockInterviewMessage.sessionId, id));
     await this.db
       .delete(mockInterviewSession)
       .where(eq(mockInterviewSession.id, id));

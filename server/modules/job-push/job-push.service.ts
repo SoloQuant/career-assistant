@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { eq, and, desc, count } from 'drizzle-orm';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
-import { jobPushRecord } from '../../database/schema';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
+import { jobPushRecord } from '@server/database/schema.sqlite';
 import type {
   JobPushListResponse,
   JobPushItem as JobPushItemType,
@@ -12,7 +12,7 @@ const DEFAULT_USER_ID = '1847292357012580';
 @Injectable()
 export class JobPushService {
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   async getPushList(

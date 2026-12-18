@@ -1,6 +1,6 @@
 import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
-import { companyReview } from '@server/database/schema';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
+import { companyReview } from '@server/database/schema.sqlite';
 import { eq, and, count, desc, asc, ilike, sql } from 'drizzle-orm';
 import type {
   CompanyReview as CompanyReviewDto,
@@ -23,7 +23,7 @@ interface CompanyReviewAggregate {
 export class CompanyReviewService {
   private readonly logger = new Logger(CompanyReviewService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   private toDto(row: typeof companyReview.$inferSelect): CompanyReviewDto {
     return {
@@ -109,11 +109,11 @@ export class CompanyReviewService {
   async create(userId: string, dto: CreateCompanyReviewRequest): Promise<CompanyReviewDto> {
     const insertValues: typeof companyReview.$inferInsert = {
       companyName: dto.companyName,
-      overallRating: String(dto.overallRating),
-      workLifeBalanceRating: dto.workLifeBalanceRating != null ? String(dto.workLifeBalanceRating) : undefined,
-      salaryRating: dto.salaryRating != null ? String(dto.salaryRating) : undefined,
-      growthRating: dto.growthRating != null ? String(dto.growthRating) : undefined,
-      cultureRating: dto.cultureRating != null ? String(dto.cultureRating) : undefined,
+      overallRating: dto.overallRating,
+      workLifeBalanceRating: dto.workLifeBalanceRating ?? undefined,
+      salaryRating: dto.salaryRating ?? undefined,
+      growthRating: dto.growthRating ?? undefined,
+      cultureRating: dto.cultureRating ?? undefined,
       overtimeLevel: dto.overtimeLevel,
       realSalary: dto.realSalary,
       interviewExperience: dto.interviewExperience,

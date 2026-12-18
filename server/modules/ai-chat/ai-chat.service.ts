@@ -1,7 +1,7 @@
 import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, count, desc, asc, sql } from 'drizzle-orm';
-import { aiChatSession, aiChatMessage, skill, profile } from '@server/database/schema';
+import { aiChatSession, aiChatMessage, skill, profile } from '@server/database/schema.sqlite';
 import type {
   AiChatSession,
   AiChatMessage,
@@ -18,7 +18,7 @@ import type {
 export class AiChatService {
   private readonly logger = new Logger(AiChatService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   async getSessions(userId: string): Promise<ChatSessionListResponse> {
     try {
@@ -109,7 +109,7 @@ export class AiChatService {
         })
         .from(aiChatSession)
         .where(
-          sql`${aiChatSession.id} = ${id} AND (${aiChatSession.createdBy}).user_id = ${userId}`,
+          sql`${aiChatSession.id} = ${id} AND ${aiChatSession.createdBy} = ${userId}`,
         )
         .limit(1);
 
@@ -134,7 +134,7 @@ export class AiChatService {
       const deleted = await this.db
         .delete(aiChatSession)
         .where(
-          sql`${aiChatSession.id} = ${id} AND (${aiChatSession.createdBy}).user_id = ${userId}`,
+          sql`${aiChatSession.id} = ${id} AND ${aiChatSession.createdBy} = ${userId}`,
         )
         .returning({ id: aiChatSession.id });
       return deleted.length > 0;
@@ -287,7 +287,7 @@ export class AiChatService {
         })
         .from(skill)
         .where(
-          sql`(${skill.createdBy}).user_id = ${userId}`,
+          sql`${skill.createdBy} = ${userId}`,
         )
         .orderBy(desc(skill.masteryLevel));
 

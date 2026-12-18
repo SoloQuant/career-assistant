@@ -623,18 +623,29 @@ const DashboardPage = () => {
   };
 
   // ---- Job funnel (horizontal progress bars) ----
-  const funnelData = APPLICATION_STATUS_ORDER.map((status) => {
-    const item = jobMatch.find((j: JobMatchItem) => j.status === status);
-    return {
-      status,
-      label: APPLICATION_STATUS_LABELS[status] || status,
-      count: item?.count ?? 0,
-    };
-  });
+  const funnelStatsMap: Record<string, number> = appStats
+    ? {
+        submitted: appStats.submitted,
+        written_test: appStats.writtenTest,
+        interview: appStats.interview,
+        offer: appStats.offer,
+        rejection: appStats.rejection,
+      }
+    : {};
+  const funnelData = APPLICATION_STATUS_ORDER.map((status) => ({
+    status,
+    label: APPLICATION_STATUS_LABELS[status] || status,
+    count: funnelStatsMap[status] ?? 0,
+  }));
   const maxCount = Math.max(...funnelData.map((d) => d.count), 1);
   const funnelColors = ['#22d3ee', '#a78bfa', '#ec4899', '#4ade80', '#f87171'];
 
-  const avgMastery = overview?.taskCompletionRate ?? 0;
+  const avgMastery = distribution.length
+    ? Math.round(
+        distribution.reduce((sum: number, d: SkillDistributionItem) => sum + (d.masteryLevel ?? 0), 0) /
+          distribution.length,
+      )
+    : 0;
   const pendingTasks = overview?.taskStats?.pending ?? 0;
 
   return (
@@ -1112,8 +1123,28 @@ const DashboardPage = () => {
         )}
       </div>
 
-      {/* Competition Countdown Card */}
-      <CompetitionCountdownCard />
+      {/* 求职冲刺提示 */}
+      <Card className="overflow-hidden border-border/60 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent backdrop-blur">
+        <CardContent className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-primary/15 text-primary">
+              <Sparkles className="h-7 w-7" />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-foreground">秋招冲刺进行中</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                已投递 <span className="font-semibold text-foreground">{overview?.totalApplications ?? 0}</span> 家 ·
+                面试 <span className="font-semibold text-foreground">{overview?.applicationStats?.interview ?? 0}</span> 场 ·
+                Offer <span className="font-semibold text-foreground">{overview?.offerCount ?? 0}</span> 个 ·
+                待办任务 <span className="font-semibold text-foreground">{pendingTasks}</span> 项
+              </p>
+            </div>
+          </div>
+          <Button variant="outline" className="gap-1" onClick={() => navigate('/applications')}>
+            查看投递记录 <ChevronRight className="h-4 w-4" />
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Task Overview Section */}
       <TaskOverviewSection />

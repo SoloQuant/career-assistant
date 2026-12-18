@@ -5,9 +5,9 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, asc, count } from 'drizzle-orm';
-import { careerPath, careerStage } from '@server/database/schema';
+import { careerPath, careerStage } from '@server/database/schema.sqlite';
 import type {
   CareerPath,
   CareerStage,
@@ -279,7 +279,7 @@ export class CareerPathService {
   private readonly logger = new Logger(CareerPathService.name);
 
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   async list(userId: string): Promise<CareerPathListResponse> {

@@ -38,7 +38,7 @@ export async function updateRecord(
   data: UpdateInterviewRecordRequest,
 ): Promise<InterviewRecord> {
   logger.info('更新答题记录', id, data);
-  const res = await axiosForBackend.patch(`${BASE}/records/${id}`, data);
+  const res = await axiosForBackend.patch(`${BASE}/questions/${id}/record`, data);
   return res.data as InterviewRecord;
 }
 

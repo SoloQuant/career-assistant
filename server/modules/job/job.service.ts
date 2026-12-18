@@ -1,14 +1,14 @@
 import { Injectable, Inject, Logger } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, desc, and, gte, lte } from 'drizzle-orm';
-import { job, skill, profile } from '@server/database/schema';
+import { job, skill, profile } from '@server/database/schema.sqlite';
 import type { JobItem, JobFilterParams } from '@shared/api.interface';
 
 @Injectable()
 export class JobService {
   private readonly logger = new Logger(JobService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   private toJobItem(row: typeof job.$inferSelect): JobItem {
     return {

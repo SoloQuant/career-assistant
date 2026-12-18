@@ -5,7 +5,7 @@ import {
   NotFoundException,
   Req,
 } from '@nestjs/common';
-import { NeedLogin } from '@lark-apaas/fullstack-nestjs-core';
+import { NeedLogin } from '@server/common/offline-auth';
 import type { Request } from 'express';
 import type {
   CompetitionInfo,

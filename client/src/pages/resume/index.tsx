@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, type KeyboardEvent } from 'react';
 import { logger } from '@lark-apaas/client-toolkit/logger';
 import { toast } from 'sonner';
 import {
@@ -23,6 +23,8 @@ import {
   FolderKanban,
   Award,
   MessageSquareText,
+  Send,
+  Bot,
 } from 'lucide-react';
 import type {
   ResumeTemplate,
@@ -45,6 +47,7 @@ import {
   deleteResume,
   setDefault as apiSetDefault,
   exportResume as apiExportResume,
+  getResumeFeedback,
 } from '@/api/resume';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -166,6 +169,14 @@ const ResumePage = () => {
 
   const [generating, setGenerating] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
+
+  interface ChatMsg {
+    role: 'user' | 'assistant';
+    content: string;
+  }
+  const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
+  const [chatInput, setChatInput] = useState<string>('');
+  const [chatSending, setChatSending] = useState<boolean>(false);
 
   // Load templates & list on mount
   useEffect(() => {
@@ -469,6 +480,28 @@ const ResumePage = () => {
       toast.error('复制失败');
     }
   };
+
+  const handleChatSend = useCallback(async (preset?: string) => {
+    if (!selectedId || chatSending) return;
+    const text = (preset ?? chatInput).trim();
+    setChatSending(true);
+    try {
+      if (text) {
+        setChatMessages((prev) => [...prev, { role: 'user', content: text }]);
+      }
+      const result = await getResumeFeedback(selectedId, text);
+      setChatMessages((prev) => [
+        ...prev,
+        { role: 'assistant', content: result.reply },
+      ]);
+      setChatInput('');
+    } catch (error) {
+      logger.error('简历 AI 诊断失败', error);
+      toast.error('诊断失败，请稍后重试');
+    } finally {
+      setChatSending(false);
+    }
+  }, [selectedId, chatInput, chatSending]);
 
   const handleDownloadMd = () => {
     try {
@@ -1437,6 +1470,86 @@ const ResumePage = () => {
           </>
         )}
       </div>
+
+      {/* AI 简历助手 */}
+      {currentResume && (
+        <div className="w-full lg:w-80 flex-shrink-0 flex flex-col gap-3">
+          <Card className="flex-1 flex flex-col overflow-hidden">
+            <CardHeader className="py-3 px-4">
+              <div className="flex items-center gap-2">
+                <Bot className="h-4 w-4 text-primary" />
+                <h4 className="text-sm font-semibold">AI 简历助手</h4>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                对话式诊断与修改建议
+              </p>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col gap-3 min-h-0 p-3">
+              <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                {chatMessages.length === 0 ? (
+                  <div className="text-center text-muted-foreground text-sm py-8 leading-relaxed">
+                    点击下方「生成诊断」，AI 会分析这份简历的待优化点；
+                    之后可继续追问项目、技能、自我评价等怎么改。
+                  </div>
+                ) : (
+                  chatMessages.map((m: ChatMsg, i: number) => (
+                    <div
+                      key={i}
+                      className={`flex ${
+                        m.role === 'user' ? 'justify-end' : 'justify-start'
+                      }`}
+                    >
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap break-words ${
+                          m.role === 'user'
+                            ? 'bg-primary text-primary-foreground rounded-br-sm'
+                            : 'bg-muted/40 border border-border/60 rounded-bl-sm'
+                        }`}
+                      >
+                        {m.content}
+                      </div>
+                    </div>
+                  ))
+                )}
+                {chatSending && (
+                  <div className="text-xs text-muted-foreground">AI 分析中…</div>
+                )}
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={chatSending}
+                onClick={() => void handleChatSend()}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                生成简历诊断
+              </Button>
+              <div className="flex gap-2">
+                <Input
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleChatSend();
+                    }
+                  }}
+                  placeholder="追问：项目经历怎么写…"
+                  className="h-9"
+                />
+                <Button
+                  size="icon"
+                  className="h-9 w-9 flex-shrink-0"
+                  disabled={chatSending || !chatInput.trim()}
+                  onClick={() => void handleChatSend()}
+                >
+                  <Send className="h-4 w-4" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* New Resume Dialog */}
       <Dialog open={newResumeDialogOpen} onOpenChange={setNewResumeDialogOpen}>

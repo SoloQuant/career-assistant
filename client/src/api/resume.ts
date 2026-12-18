@@ -52,7 +52,7 @@ export async function deleteResume(id: string): Promise<void> {
 
 export async function setDefault(id: string): Promise<UserResume> {
   logger.info('设置默认简历', id);
-  const resp = await axiosForBackend.post(`${BASE}/${id}/default`);
+  const resp = await axiosForBackend.post(`${BASE}/${id}/set-default`);
   return resp.data;
 }
 
@@ -65,5 +65,14 @@ export async function exportResume(id: string): Promise<{
   const resp = await axiosForBackend.get(`${BASE}/${id}/export`, {
     params: { format: 'markdown' },
   });
+  return resp.data;
+}
+
+export async function getResumeFeedback(
+  id: string,
+  message: string,
+): Promise<{ reply: string }> {
+  logger.info('简历 AI 诊断', id);
+  const resp = await axiosForBackend.post(`${BASE}/${id}/feedback`, { message });
   return resp.data;
 }

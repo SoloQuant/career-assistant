@@ -36,6 +36,14 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { ProgressRing } from '@/components/ui/progress-ring';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 
 const JOB_TYPE_OPTIONS = [
   { key: 'all', label: '全部类型' },
@@ -111,6 +119,7 @@ const JobsPage = () => {
   const [typeFilter, setTypeFilter] = useState('all');
   const [salaryFilter, setSalaryFilter] = useState('all');
   const [sourceFilter, setSourceFilter] = useState('all');
+  const [selectedJob, setSelectedJob] = useState<JobItem | null>(null);
 
   useEffect(() => {
     const fetchJobs = async () => {
@@ -395,7 +404,8 @@ const JobsPage = () => {
                   }}
                 >
                   <Card
-                    className={`relative overflow-hidden border-border/60 bg-card/80 backdrop-blur transition-all duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-lg ${
+                    onClick={() => setSelectedJob(job)}
+                    className={`relative overflow-hidden border-border/60 bg-card/80 backdrop-blur transition-all duration-300 cursor-pointer hover:-translate-y-0.5 hover:border-border hover:shadow-lg ${
                       isHighMatch
                         ? 'border-primary/40 shadow-md shadow-primary/10 hover:border-primary/60 hover:shadow-lg hover:shadow-primary/15'
                         : ''
@@ -528,7 +538,10 @@ const JobsPage = () => {
                           <Button
                             size="sm"
                             variant={isHighMatch ? 'default' : 'outline'}
-                            onClick={() => handleApply(job.applyUrl)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleApply(job.applyUrl);
+                            }}
                             className="w-full gap-1 text-xs"
                           >
                             投递
@@ -544,6 +557,148 @@ const JobsPage = () => {
           </AnimatePresence>
         </div>
       )}
+
+      {/* 岗位详情弹窗 */}
+      <Dialog
+        open={!!selectedJob}
+        onOpenChange={(open: boolean) => {
+          if (!open) setSelectedJob(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
+          {selectedJob && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="text-lg">
+                  {selectedJob.title}
+                </DialogTitle>
+                <DialogDescription className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
+                  <span className="flex items-center gap-1">
+                    <Building2Icon className="h-3.5 w-3.5" />
+                    {selectedJob.company}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <MapPinIcon className="h-3.5 w-3.5" />
+                    {selectedJob.city}
+                  </span>
+                  <span className="flex items-center gap-1 font-mono text-primary">
+                    <BanknoteIcon className="h-3.5 w-3.5" />
+                    {selectedJob.salary}
+                  </span>
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 py-2 text-sm">
+                {/* 基础信息 */}
+                <div className="grid grid-cols-2 gap-3 rounded-lg border border-border/60 bg-muted/20 p-3 sm:grid-cols-4">
+                  <div>
+                    <p className="text-xs text-muted-foreground">职位类型</p>
+                    <p className="font-medium">
+                      {JOB_TYPE_LABELS[selectedJob.jobType] || selectedJob.jobType}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">来源平台</p>
+                    <p className="font-medium">{selectedJob.source}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">匹配度</p>
+                    <p className="font-medium text-primary">
+                      {selectedJob.matchScore ?? '--'}%
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">发布时间</p>
+                    <p className="font-medium">
+                      {selectedJob.publishDate?.slice(0, 10) || '近期'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* 技能要求 */}
+                {selectedJob.requiredSkills &&
+                  selectedJob.requiredSkills.length > 0 && (
+                    <div>
+                      <p className="mb-2 font-medium">技能要求</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {selectedJob.requiredSkills.map((skill: string, idx: number) => (
+                          <Badge key={idx} variant="outline" className="border-primary/20 text-primary/80">
+                            {skill}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {/* 工作内容 */}
+                {selectedJob.description && (
+                  <div>
+                    <p className="mb-1.5 font-medium">工作内容</p>
+                    <p className="leading-relaxed text-muted-foreground">
+                      {selectedJob.description}
+                    </p>
+                  </div>
+                )}
+
+                {/* 任职要求 / 学历 */}
+                {selectedJob.requirements && (
+                  <div>
+                    <p className="mb-1.5 font-medium">任职要求</p>
+                    <p className="leading-relaxed text-muted-foreground">
+                      {selectedJob.requirements}
+                    </p>
+                  </div>
+                )}
+
+                {/* 匹配理由 */}
+                {selectedJob.matchReasons && selectedJob.matchReasons.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 font-medium">匹配点</p>
+                    <ul className="space-y-1">
+                      {selectedJob.matchReasons.map((reason: string, idx: number) => (
+                        <li key={idx} className="flex items-start gap-1.5 text-muted-foreground">
+                          <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                          <span>{reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* 待补齐技能 */}
+                {selectedJob.gapSkills && selectedJob.gapSkills.length > 0 && (
+                  <div>
+                    <p className="mb-1.5 font-medium">待补齐技能</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedJob.gapSkills.map((skill: string, idx: number) => (
+                        <Badge key={idx} variant="secondary" className="text-xs">
+                          {skill}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <DialogFooter className="gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setSelectedJob(null)}
+                >
+                  关闭
+                </Button>
+                <Button
+                  onClick={() => handleApply(selectedJob.applyUrl)}
+                  className="gap-1.5"
+                >
+                  查看原招聘网站
+                  <ExternalLinkIcon className="h-3.5 w-3.5" />
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 };

@@ -1,14 +1,14 @@
 import { Injectable, Inject, Logger, NotFoundException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, desc } from 'drizzle-orm';
-import { skill } from '@server/database/schema';
+import { skill } from '@server/database/schema.sqlite';
 import type { Skill, CreateSkillDto, UpdateSkillDto, KnowledgePoint } from '@shared/api.interface';
 
 @Injectable()
 export class SkillService {
   private readonly logger = new Logger(SkillService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   private toSkill(row: {
     id: string;

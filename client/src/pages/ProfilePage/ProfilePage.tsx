@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { logger } from '@lark-apaas/client-toolkit/logger';
 import { getProfile, updateProfile } from '@/api/profile';
+import { notifyProfileUpdated } from '@/hooks/useProfileName';
 
 interface ProfileFieldProps {
   label: string;
@@ -239,6 +240,7 @@ const ProfilePage: React.FC = () => {
     try {
       const updated: Profile = await updateProfile(editData);
       setProfile(updated);
+      notifyProfileUpdated(updated.name);
       setEditing(false);
       setEditData({});
       setSuccessVisible(true);

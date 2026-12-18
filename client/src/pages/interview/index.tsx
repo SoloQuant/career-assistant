@@ -48,6 +48,11 @@ const CATEGORY_LABELS: Record<string, string> = {
   hr: 'HR 题',
 };
 
+const JOB_TYPE_LABELS: Record<string, string> = {
+  data_engineer: '大数据开发',
+  data_analyst: '数据分析',
+};
+
 const DIFFICULTY_LABELS: Record<string, string> = {
   easy: '简单',
   medium: '中等',
@@ -70,6 +75,19 @@ const DIFFICULTY_COLORS: Record<string, { bg: string; text: string; border: stri
     text: 'text-red-500',
     border: 'border-red-500/30',
   },
+};
+
+const formatAttempt = (iso?: string): string => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 };
 
 type TabKey = 'all' | 'favorite' | 'wrong';
@@ -333,6 +351,7 @@ const InterviewPage = () => {
   };
 
   const categoryLabel = (cat: string) => CATEGORY_LABELS[cat] ?? cat;
+  const jobTypeLabel = (jt: string) => JOB_TYPE_LABELS[jt] ?? jt;
   const diffStyle = (diff: string) =>
     DIFFICULTY_COLORS[diff] ?? DIFFICULTY_COLORS.easy;
   const diffLabel = (diff: string) => DIFFICULTY_LABELS[diff] ?? diff;
@@ -413,7 +432,7 @@ const InterviewPage = () => {
                   <SelectItem value="all">全部岗位</SelectItem>
                   {jobTypes.map((jt) => (
                     <SelectItem key={jt} value={jt}>
-                      {jt}
+                      {jobTypeLabel(jt)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -521,6 +540,7 @@ const InterviewPage = () => {
             diffLabel={diffLabel}
             diffStyle={diffStyle}
             categoryLabel={categoryLabel}
+            jobTypeLabel={jobTypeLabel}
             getStatusBadge={getStatusBadge}
             emptyText="暂无题目"
           />
@@ -543,6 +563,7 @@ const InterviewPage = () => {
             diffLabel={diffLabel}
             diffStyle={diffStyle}
             categoryLabel={categoryLabel}
+            jobTypeLabel={jobTypeLabel}
             getStatusBadge={getStatusBadge}
             emptyText="还没有收藏的题目"
           />
@@ -565,6 +586,7 @@ const InterviewPage = () => {
             diffLabel={diffLabel}
             diffStyle={diffStyle}
             categoryLabel={categoryLabel}
+            jobTypeLabel={jobTypeLabel}
             getStatusBadge={getStatusBadge}
             emptyText="还没有错题，继续加油！"
           />
@@ -590,6 +612,7 @@ interface QuestionListProps {
   diffLabel: (d: string) => string;
   diffStyle: (d: string) => { bg: string; text: string; border: string };
   categoryLabel: (c: string) => string;
+  jobTypeLabel: (j: string) => string;
   getStatusBadge: (r: InterviewQuestionWithRecord['record']) => React.ReactNode;
   emptyText: string;
 }
@@ -609,6 +632,7 @@ const QuestionList = ({
   diffLabel,
   diffStyle,
   categoryLabel,
+  jobTypeLabel,
   getStatusBadge,
   emptyText,
 }: QuestionListProps) => {
@@ -689,7 +713,7 @@ const QuestionList = ({
               {/* 标签行 */}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Badge variant="secondary" className="font-normal">
-                  {q.jobType}
+                  {jobTypeLabel(q.jobType)}
                 </Badge>
                 <Badge variant="outline" className="font-normal">
                   {categoryLabel(q.category)}
@@ -806,7 +830,7 @@ const QuestionList = ({
                 尝试次数：{q.record?.attemptCount ?? 0}
               </span>
               {q.record?.lastAttemptAt && (
-                <span>上次练习：{q.record.lastAttemptAt}</span>
+                <span>上次练习：{formatAttempt(q.record.lastAttemptAt)}</span>
               )}
             </CardFooter>
           </Card>

@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, desc, count, and, gte, lt } from 'drizzle-orm';
-import { salaryCalcRecord } from '@server/database/schema';
+import { salaryCalcRecord } from '@server/database/schema.sqlite';
 import type {
   SalaryCalcRequest,
   SalaryCalcResult,
@@ -99,7 +99,7 @@ function getCityParams(city: string): CitySocialParams {
 @Injectable()
 export class SalaryCalcService {
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
   ) {}
 
   getCities(): CitySocialParams[] {
@@ -174,16 +174,16 @@ export class SalaryCalcService {
     try {
       await this.db.insert(salaryCalcRecord).values({
         city: result.city,
-        grossSalary: String(result.grossSalary),
-        socialInsurance: String(result.socialInsurance),
-        housingFund: String(result.housingFund),
-        incomeTax: String(result.incomeTax),
-        netSalary: String(result.netSalary),
-        socialBase: result.socialBase !== undefined ? String(result.socialBase) : null,
-        fundBase: result.fundBase !== undefined ? String(result.fundBase) : null,
-        fundRatio: result.fundRatio !== undefined ? String(result.fundRatio) : null,
-        yearEndBonus: result.yearEndBonus !== undefined ? String(result.yearEndBonus) : null,
-        annualNetIncome: result.annualNetIncome !== undefined ? String(result.annualNetIncome) : null,
+        grossSalary: result.grossSalary,
+        socialInsurance: result.socialInsurance,
+        housingFund: result.housingFund,
+        incomeTax: result.incomeTax,
+        netSalary: result.netSalary,
+        socialBase: result.socialBase ?? null,
+        fundBase: result.fundBase ?? null,
+        fundRatio: result.fundRatio ?? null,
+        yearEndBonus: result.yearEndBonus ?? null,
+        annualNetIncome: result.annualNetIncome ?? null,
         details: result.details,
         createdBy: userId,
         updatedBy: userId,

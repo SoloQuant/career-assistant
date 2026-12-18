@@ -5,9 +5,9 @@ import {
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import { eq, and, desc, count, gte, lt } from 'drizzle-orm';
-import { growthReport, skill, studyCheckin, application, task } from '@server/database/schema';
+import { growthReport, skill, studyCheckin, application, task } from '@server/database/schema.sqlite';
 import type {
   GrowthReportItem,
   GrowthReportListResponse,
@@ -154,7 +154,7 @@ function generateNextGoals(reportType: string, stats: {
 export class GrowthReportService {
   private readonly logger = new Logger(GrowthReportService.name);
 
-  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase) {}
+  constructor(@Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase) {}
 
   async getList(userId: string, filter: GrowthReportFilter): Promise<GrowthReportListResponse> {
     const conditions = [];
@@ -297,9 +297,9 @@ export class GrowthReportService {
         reportType: dto.reportType,
         periodStart: periodStartStr,
         periodEnd: periodEndStr,
-        skillsGained: skillsGained as unknown as string,
-        skillsImproved: skillsImproved as unknown as string,
-        taskCompletionRate: String(taskCompletionRate),
+        skillsGained,
+        skillsImproved,
+        taskCompletionRate,
         checkinDays,
         totalStudyMinutes,
         applicationCount,

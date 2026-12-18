@@ -1,7 +1,7 @@
 import { Injectable, Inject, Logger, OnModuleInit } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { HttpService } from '@nestjs/axios';
-import { DRIZZLE_DATABASE, type PostgresJsDatabase } from '@lark-apaas/fullstack-nestjs-core';
+import { DRIZZLE_DATABASE, type AppDatabase } from '@server/database/offline-db';
 import {
   eq,
   desc,
@@ -21,7 +21,7 @@ import {
   newsArticleTable,
   newsReadStatusTable,
   newsFetchLogTable,
-} from '@server/database/schema';
+} from '@server/database/schema.sqlite';
 import type {
   FinanceNewsItem,
   FinanceNewsListResponse,
@@ -129,7 +129,7 @@ export class FinanceNewsService implements OnModuleInit {
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
   constructor(
-    @Inject(DRIZZLE_DATABASE) private readonly db: PostgresJsDatabase,
+    @Inject(DRIZZLE_DATABASE) private readonly db: AppDatabase,
     private readonly httpService: HttpService,
   ) {}
 

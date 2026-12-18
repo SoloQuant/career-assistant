@@ -70,6 +70,10 @@ import {
 const CATEGORY_LABELS: Record<string, string> = {
   aptitude: '行测',
   programming: '编程',
+  sql: 'SQL 数据库',
+  python: 'Python 编程',
+  bigdata: '大数据框架',
+  warehouse: '数仓建模',
 };
 
 const DIFFICULTY_LABELS: Record<string, string> = {
@@ -150,7 +154,7 @@ const WrittenExamPage = () => {
   const [examElapsed, setExamElapsed] = useState<number>(0);
   const [submittingExam, setSubmittingExam] = useState<boolean>(false);
   const [examResult, setExamResult] = useState<ExamRecord | null>(null);
-  const [examCategory, setExamCategory] = useState<string>('aptitude');
+  const [examCategory, setExamCategory] = useState<string>('sql');
 
   const fetchStats = useCallback(async () => {
     setStatsLoading(true);
@@ -475,8 +479,11 @@ const WrittenExamPage = () => {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="all">全部分类</SelectItem>
+                        <SelectItem value="sql">SQL 数据库</SelectItem>
+                        <SelectItem value="python">Python 编程</SelectItem>
+                        <SelectItem value="bigdata">大数据框架</SelectItem>
+                        <SelectItem value="warehouse">数仓建模</SelectItem>
                         <SelectItem value="aptitude">行测</SelectItem>
-                        <SelectItem value="programming">编程</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -505,8 +512,11 @@ const WrittenExamPage = () => {
                         <SelectValue placeholder="选择分类" />
                       </SelectTrigger>
                       <SelectContent>
+                      <SelectItem value="sql">SQL 数据库</SelectItem>
+                        <SelectItem value="python">Python 编程</SelectItem>
+                        <SelectItem value="bigdata">大数据框架</SelectItem>
+                        <SelectItem value="warehouse">数仓建模</SelectItem>
                         <SelectItem value="aptitude">行测</SelectItem>
-                        <SelectItem value="programming">编程</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -564,6 +574,11 @@ const WrittenExamPage = () => {
                             <Badge variant="secondary" className="font-normal">
                               {catLabel(q.category)}
                             </Badge>
+                            {q.subCategory && (
+                              <Badge variant="outline" className="font-normal">
+                                {q.subCategory}
+                              </Badge>
+                            )}
                             <Badge variant="outline" className="font-normal">
                               {qTypeLabel(q.questionType)}
                             </Badge>

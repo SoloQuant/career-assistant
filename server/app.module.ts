@@ -1,6 +1,6 @@
 import { APP_FILTER } from '@nestjs/core';
 import { Module } from '@nestjs/common';
-import { PlatformModule } from '@lark-apaas/fullstack-nestjs-core';
+import { DatabaseModule } from './database/database.module';
 
 import { GlobalExceptionFilter } from './common/filters/exception.filter';
 import { ViewModule } from './modules/view/view.module';
@@ -34,11 +34,10 @@ import { LearningPlanModule } from './modules/learning-plan/learning-plan.module
 import { CareerAssistantModule } from './modules/career-assistant/career-assistant.module';
 import { JobPushModule } from './modules/job-push/job-push.module';
 import { PersonalizedRecModule } from './modules/personalized-rec/personalized-rec.module';
-import { CompetitionModule } from './modules/competition/competition.module';
 
 @Module({
   imports: [
-    PlatformModule.forRoot(),
+    DatabaseModule,
     // ====== @route-section: business-modules START ======
     ProfileModule,
     SkillModule,
@@ -70,7 +69,6 @@ import { CompetitionModule } from './modules/competition/competition.module';
     CareerAssistantModule,
     JobPushModule,
     PersonalizedRecModule,
-    CompetitionModule,
     // ====== @route-section: business-modules END ======
 
     // ⚠️ @route-order: last
